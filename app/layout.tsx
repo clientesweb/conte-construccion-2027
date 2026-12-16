@@ -141,7 +141,7 @@ export default function RootLayout({
         <ModelTransitionCurtain />
         {children}
         <MarketingTags />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <Analytics />
       </body>
     </html>
   )
