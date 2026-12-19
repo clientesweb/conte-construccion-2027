@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useId, useState } from 'react'
 import { ArrowUpRight, CheckCircle2, CircleAlert } from 'lucide-react'
-import { MODELS, formatPrice } from '@/lib/models'
+import { MODELS, formatPrice, getModelImageForFinish } from '@/lib/models'
 import { SITE, whatsappUrl } from '@/lib/site'
 import { cn } from '@/lib/utils'
 import { Heading } from './heading'
@@ -13,7 +13,7 @@ import { useSelection } from './selection-provider'
 import { WhatsAppIcon } from './whatsapp-icon'
 
 const fieldClass =
-  'h-14 w-full border border-border bg-background px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary'
+  'h-14 w-full rounded-xl border border-border bg-background px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary'
 
 type ContactFieldName = 'nombre' | 'telefono' | 'localidad'
 type ContactValues = Record<ContactFieldName, string>
@@ -22,6 +22,7 @@ type SubmitStatus = 'idle' | 'opened' | 'blocked'
 export function ContactSection() {
   const pathname = usePathname()
   const { model, color, setModelId, setColorId } = useSelection()
+  const selectionImage = getModelImageForFinish(model, color.id)
   const uid = useId()
   const [values, setValues] = useState<ContactValues>({
     nombre: '',
@@ -84,56 +85,97 @@ export function ContactSection() {
   }
 
   return (
-    <section id="contacto" data-expand className="relative bg-steel py-20 text-steel-foreground md:py-28 lg:py-32">
+    <section
+      id="contacto"
+      data-expand
+      className="relative scroll-mt-16 overflow-hidden bg-steel py-16 text-steel-foreground md:scroll-mt-[80px] md:py-24 lg:py-28"
+    >
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
+        <div className="blob absolute -right-36 top-12 size-80 bg-primary/15 md:size-[28rem]" />
+        <div className="blob absolute -bottom-36 -left-32 size-72 bg-sun/10 md:size-96" />
+      </div>
       <div className="container-x grid gap-12 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-5">
+        <div className="relative lg:col-span-5">
           <div className="lg:sticky lg:top-28">
-            <Heading className="text-4xl sm:text-5xl lg:text-6xl">Hablemos de tu casa</Heading>
-            <p data-reveal className="mt-6 max-w-sm text-lg leading-snug text-steel-muted">
+            <Heading className="text-4xl leading-[1.05] sm:text-5xl lg:text-5xl xl:text-6xl">
+              Hablemos de tu casa
+            </Heading>
+            <p data-reveal className="mt-5 max-w-sm text-base leading-relaxed text-steel-muted sm:text-lg">
               Dejanos tus datos y un asesor te contacta.
             </p>
 
-            <div data-reveal className="mt-10 border border-steel-border">
-              <div className="flex items-stretch">
-                <div className="relative w-28 shrink-0 sm:w-36">
-                  <Image
-                    key={model.id}
-                    src={model.image}
-                    alt=""
-                    fill
-                    sizes="144px"
-                    quality={60}
-                    className="object-cover"
-                  />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1 p-4">
-                  <p className="eyebrow text-steel-muted">Tu selección</p>
-                  <p className="display text-2xl" style={{ fontStretch: '112%' }}>
+            <div
+              data-reveal
+              className="mt-8 overflow-hidden rounded-pop border border-steel-border bg-steel-foreground/[0.035] shadow-2xl shadow-black/20 sm:mt-10"
+            >
+              <div className="relative aspect-[16/10] overflow-hidden bg-steel">
+                <Image
+                  key={selectionImage}
+                  src={selectionImage}
+                  alt={`Render exterior del modelo ${model.name}`}
+                  fill
+                  sizes="(min-width: 1024px) 42vw, 100vw"
+                  quality={75}
+                  className="object-cover"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-gradient-to-t from-steel/95 via-steel/10 to-steel/20"
+                />
+                <span className="eyebrow absolute left-4 top-4 rounded-full border border-white/15 bg-steel/75 px-3 py-2 text-steel-foreground backdrop-blur-md sm:left-5 sm:top-5">
+                  Tu selección
+                </span>
+                <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-5 sm:bottom-5">
+                  <p
+                    className="display min-w-0 text-3xl text-white sm:text-4xl"
+                    style={{ fontStretch: '112%' }}
+                  >
                     {model.name}
                   </p>
-                  <p className="text-sm text-steel-muted">
-                    {model.area} m² · {model.bedrooms} dorm. · {model.bathrooms} baño{model.bathrooms > 1 ? 's' : ''}
+                  <p className="shrink-0 rounded-full bg-steel/75 px-3 py-2 text-right text-xs text-white backdrop-blur-md sm:px-4 sm:text-sm">
+                    <span className="block text-[0.6rem] uppercase tracking-wider text-steel-muted sm:text-[0.65rem]">
+                      Desde
+                    </span>
+                    <span className="font-bold">{formatPrice(model.price, model.currency)}</span>
                   </p>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-steel-border px-4 py-3 text-sm">
-                <span className="flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="size-5 border border-steel-foreground/30"
-                    style={{ backgroundColor: color.hex }}
+
+              <div className="p-4 sm:p-5">
+                <dl
+                  aria-label="Características del modelo seleccionado"
+                  className="grid grid-cols-3 divide-x divide-steel-border overflow-hidden rounded-2xl bg-steel-foreground/[0.06]"
+                >
+                  <SelectionSpec value={`${model.area} m²`} label="Superficie" />
+                  <SelectionSpec
+                    value={String(model.bedrooms)}
+                    label={model.bedrooms === 1 ? 'Dorm.' : 'Dorms.'}
                   />
-                  {color.name}
-                </span>
-                <span className="font-semibold">{formatPrice(model.price, model.currency)}</span>
+                  <SelectionSpec value={String(model.bathrooms)} label={model.bathrooms === 1 ? 'Baño' : 'Baños'} />
+                </dl>
+
+                <div className="mt-4 flex min-w-0 items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden
+                      className="size-5 shrink-0 rounded-full border border-white/30 shadow-sm"
+                      style={{ backgroundColor: color.hex }}
+                    />
+                    <span className="truncate text-sm font-semibold">{color.name}</span>
+                  </span>
+                  <span className="eyebrow shrink-0 text-steel-muted">Terminación exterior</span>
+                </div>
+
+                <a
+                  href={pathname === '/' ? '#modelos' : '/#modelos'}
+                  className="eyebrow group mt-4 inline-flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border border-steel-foreground/15 px-4 py-2 text-steel-foreground transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary"
+                >
+                  Cambiar modelo o color
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-steel-foreground/10 transition-transform duration-300 group-hover:rotate-45">
+                    <ArrowUpRight className="size-4" aria-hidden />
+                  </span>
+                </a>
               </div>
-              <a
-                href={pathname === '/' ? '#modelos' : '/#modelos'}
-                className="eyebrow flex items-center justify-between border-t border-steel-border px-4 py-4 text-steel-muted transition-colors hover:text-primary"
-              >
-                Cambiar modelo o color
-                <ArrowUpRight className="size-4" aria-hidden />
-              </a>
             </div>
           </div>
         </div>
@@ -142,8 +184,18 @@ export function ContactSection() {
           data-reveal
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-col gap-6 bg-card p-6 text-card-foreground md:p-10 lg:col-span-7"
+          className="relative flex flex-col gap-6 rounded-pop border border-border bg-card p-5 text-card-foreground shadow-2xl shadow-black/20 sm:p-7 md:gap-7 md:p-9 lg:col-span-7 lg:p-10"
         >
+          <div className="border-b border-border pb-5">
+            <p className="eyebrow text-primary">Asesoramiento personalizado</p>
+            <h2 className="display mt-2 text-2xl leading-tight sm:text-3xl">
+              Contanos sobre tu proyecto
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Dejanos tus datos y un asesor te contacta para ayudarte a dar el próximo paso.
+            </p>
+          </div>
+
           <div className="grid gap-6 md:grid-cols-2">
             <Field
               id={`${uid}-nombre`}
@@ -238,11 +290,15 @@ export function ContactSection() {
           <div className="flex flex-col gap-4 border-t border-border pt-6">
             <button
               type="submit"
-              className="eyebrow group inline-flex min-h-14 items-center justify-between gap-6 bg-primary px-6 py-5 text-primary-foreground transition-colors hover:bg-foreground hover:text-background"
+              aria-label="Enviar consulta por WhatsApp"
+              className="eyebrow group inline-flex min-h-14 w-full items-center justify-between gap-4 rounded-lg bg-primary py-2 pl-5 pr-2 text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-foreground hover:text-background active:scale-[0.98] sm:pl-6"
             >
-              <span className="flex items-center gap-3">
+              <span className="flex min-w-0 items-center gap-3 whitespace-nowrap text-[0.65rem] sm:text-xs">
                 <WhatsAppIcon className="size-5 shrink-0 text-[#25D366]" />
-                Enviar consulta por WhatsApp
+                Enviar consulta
+              </span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-background text-foreground transition-transform duration-300 group-hover:rotate-45">
+                <ArrowUpRight className="size-5" aria-hidden />
               </span>
             </button>
             {submitStatus === 'opened' && (
@@ -304,6 +360,15 @@ function Field({
           </p>
         )
       )}
+    </div>
+  )
+}
+
+function SelectionSpec({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="flex min-w-0 flex-col items-center justify-center gap-1 px-1.5 py-3 text-center sm:px-2">
+      <dt className="eyebrow truncate text-[0.55rem] text-steel-muted sm:text-[0.65rem]">{label}</dt>
+      <dd className="display truncate text-sm sm:text-lg">{value}</dd>
     </div>
   )
 }

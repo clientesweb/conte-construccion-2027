@@ -2,17 +2,19 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUpRight, Play } from 'lucide-react'
 import { gsap, MOTION, ScrollTrigger, useGSAP } from '@/lib/gsap'
-import { MODELS, formatPrice } from '@/lib/models'
-import { modelInquiryUrl } from '@/lib/site'
-import { WhatsAppIcon } from './whatsapp-icon'
+import { HOME_CONTENT, MODELS, formatPrice, getModelById } from '@/lib/models'
+import { MODEL_TOUR_OPEN_EVENT } from '@/lib/events'
 import { useSelection } from './selection-provider'
+import { PlanTour } from './plan-tour-fullscreen'
 
 const startingModel = MODELS.reduce((lowest, model) =>
   model.price < lowest.price ? model : lowest,
 )
 const startingPrice = formatPrice(startingModel.price, startingModel.currency)
+const heroImage = getModelById(HOME_CONTENT.hero.imageModelId)
+const tourModel = getModelById(HOME_CONTENT.tourModelId)
 
 type NavigatorConnection = EventTarget & {
   saveData?: boolean
@@ -24,12 +26,10 @@ type NetworkNavigator = Navigator & {
 }
 
 export function Hero() {
-  const { model, color } = useSelection()
+  const { model } = useSelection()
   const root = useRef<HTMLElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const [videoPlaying, setVideoPlaying] = useState(false)
-  const inquiryUrl = modelInquiryUrl(model, color)
-
   useEffect(() => {
     const element = video.current
     if (!element) return
@@ -246,7 +246,7 @@ export function Hero() {
       <div data-hero-bg className="absolute inset-0">
         <div data-hero-img className="absolute inset-0">
           <Image
-            src="/images/models/modena-2d.jpg"
+            src={heroImage.image}
             alt=""
             fill
             priority
@@ -275,66 +275,79 @@ export function Hero() {
           />
         </div>
       </div>
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-steel via-steel/30 to-steel/30" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-steel/80 via-steel/25 to-transparent" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-steel/90 via-steel/15 to-steel/35" />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-steel/75 via-steel/20 to-transparent" />
       <div aria-hidden data-hero-shade className="absolute inset-0 bg-steel opacity-0" />
 
       <div
         data-hero-content
-        className="container-x relative z-10 flex flex-1 flex-col justify-between pb-[max(3rem,calc(env(safe-area-inset-bottom)+2rem))] pt-[calc(5rem+env(safe-area-inset-top))] md:justify-end md:pb-16 md:pt-32"
+        className="container-x relative z-10 flex flex-1 flex-col justify-between pb-[max(2.5rem,calc(env(safe-area-inset-bottom)+1.75rem))] pt-[calc(5.5rem+env(safe-area-inset-top))] md:justify-end md:pb-14 md:pt-32 lg:justify-center lg:px-16 lg:pb-32 xl:px-24"
       >
         <div className="md:contents" style={{ containerType: 'inline-size' }}>
           <h1
-            className="display max-w-5xl text-[clamp(1.6rem,11cqi,3.5rem)] md:text-[clamp(3.5rem,min(8.4vw,13vh),8.25rem)]"
+            className="display max-w-6xl pl-2 text-[clamp(1.4rem,8.8cqi,3.5rem)] leading-[0.98] tracking-tight md:pl-0 md:text-[clamp(3.5rem,min(8vw,11vh),7rem)]"
             style={{ fontStretch: '118%' }}
           >
             <span className="line-mask">
               <span data-line-inner className="block">
-                Tu casa propia
+                {HOME_CONTENT.hero.headline[0]}
               </span>
             </span>
             <span className="line-mask">
               <span data-line-inner className="block">
-                en {startingModel.deliveryDays} días
+                {HOME_CONTENT.hero.headline[1].replace(
+                  '{days}',
+                  String(startingModel.deliveryDays),
+                )}
               </span>
             </span>
           </h1>
-          <div className="relative mt-1 inline-flex w-fit self-start overflow-hidden px-[0.08em] py-[0.06em] text-[clamp(1.1rem,6.2cqi,2rem)] leading-none md:text-[clamp(2rem,5.2vw,5.5rem)]">
+          <div className="relative ml-2 mt-3 inline-flex w-fit max-w-full self-start px-[0.3em] py-[0.12em] text-[clamp(1.1rem,6.2cqi,2rem)] leading-none md:ml-0 md:mt-4 md:text-[clamp(1.75rem,4.2vw,4.5rem)]">
             <span
               aria-hidden
               data-price-highlight
               className="absolute inset-0 origin-left bg-primary"
-              style={{ borderRadius: '0.18em 0.08em 0.12em 0.04em' }}
+              style={{ borderRadius: '0.3em' }}
             />
             <span
               data-price-text
               className="display relative whitespace-nowrap text-primary-foreground"
               style={{ fontStretch: '118%' }}
             >
-              Desde {startingPrice}
+              {HOME_CONTENT.hero.pricePrefix} {startingPrice}
             </span>
           </div>
         </div>
 
-        <div data-hero className="flex flex-col gap-3 sm:flex-row md:mt-10 md:justify-start">
+        <div data-hero className="ml-2 mt-7 flex flex-col items-start gap-2.5 sm:ml-0 sm:flex-row sm:items-center sm:gap-3 md:mt-10">
           <a
             href="#modelos"
-            className="eyebrow group inline-flex min-h-14 items-center justify-between gap-8 bg-primary px-7 py-5 text-primary-foreground transition-colors hover:bg-steel-foreground active:scale-[0.98]"
+            className="eyebrow group inline-flex min-h-12 w-fit max-w-full items-center justify-between gap-4 rounded-lg border border-transparent bg-primary py-1 pl-5 pr-1 text-primary-foreground transition-all hover:bg-steel-foreground active:scale-[0.97] sm:gap-6 sm:pl-7 sm:pr-2"
           >
-            Ver modelos
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden />
+            {HOME_CONTENT.hero.modelsAction}
+            <span className="grid size-9 place-items-center rounded-full bg-steel text-steel-foreground transition-transform duration-300 group-hover:rotate-45">
+              <ArrowUpRight className="size-4" aria-hidden />
+            </span>
           </a>
-          <a
-            href={inquiryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="eyebrow inline-flex min-h-14 items-center justify-start border border-steel-foreground/30 px-7 py-5 text-steel-foreground/80 transition-colors hover:text-steel-foreground hover:underline hover:underline-offset-4 active:scale-[0.98] sm:border-0"
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`Recorrer virtualmente la vivienda ${tourModel.name}`}
+            onClick={(event) =>
+              window.dispatchEvent(
+                new CustomEvent(MODEL_TOUR_OPEN_EVENT, { detail: event.currentTarget }),
+              )
+            }
+            className="eyebrow group inline-flex min-h-12 w-fit max-w-full items-center justify-between gap-4 rounded-lg border border-steel-foreground/35 bg-steel/30 py-1 pl-5 pr-1 text-steel-foreground backdrop-blur-sm transition-colors hover:bg-steel-foreground hover:text-steel active:scale-[0.97] sm:gap-6 sm:pl-7 sm:pr-2"
           >
-            <WhatsAppIcon className="mr-2 size-5 shrink-0 text-[#25D366]" />
-            Consultar por {model.name}
-          </a>
+            Recorré la vivienda {tourModel.name}
+            <span className="grid size-9 place-items-center rounded-full bg-steel text-steel-foreground transition-transform duration-300 group-hover:scale-110">
+              <Play className="size-4 fill-current" aria-hidden />
+            </span>
+          </button>
         </div>
-      </div>
+        </div>
+      <PlanTour showTrigger={false} />
     </section>
   )
 }

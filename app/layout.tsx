@@ -5,6 +5,7 @@ import { ModelTransitionCurtain } from '@/components/model-transition-curtain'
 import { MarketingTags } from '@/components/marketing-tags'
 import { Preloader } from '@/components/preloader'
 import { SITE } from '@/lib/site'
+import { HOME_CONTENT, getModelById } from '@/lib/models'
 import './globals.css'
 
 const archivo = Archivo({
@@ -17,7 +18,7 @@ const archivo = Archivo({
 const pageTitle = 'Viviendas modernas en Córdoba y Argentina | CONTE Construcción'
 const pageDescription =
   'Conocé las viviendas modernas y minimalistas de CONTE Construcción. Diseños con paneles preensamblados, aislación termoacústica y terminaciones personalizables, con proyectos en Córdoba y distintos puntos de Argentina.'
-const socialImage = '/images/models/modena-2d.jpg'
+const socialImage = getModelById(HOME_CONTENT.socialImageModelId).image
 
 const companySchema = {
   '@context': 'https://schema.org',
@@ -27,16 +28,27 @@ const companySchema = {
   logo: `${SITE.url}/icon-512.png`,
   image: `${SITE.url}${socialImage}`,
   description: pageDescription,
-  telephone: `+${SITE.whatsapp}`,
+  telephone: SITE.phone,
+  email: SITE.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Av. Monseñor P. Cabrera 3068 (B° Alto San Martín)',
+    addressLocality: 'Córdoba',
+    addressRegion: 'Córdoba',
+    addressCountry: 'AR',
+  },
+  sameAs: [SITE.instagram],
   areaServed: [
     { '@type': 'City', name: 'Córdoba' },
     { '@type': 'Country', name: 'Argentina' },
   ],
   contactPoint: {
     '@type': 'ContactPoint',
-    telephone: `+${SITE.whatsapp}`,
+    telephone: SITE.phone,
+    email: SITE.email,
     contactType: 'sales',
     availableLanguage: 'Spanish',
+    url: `${SITE.url}/contacto`,
   },
 }
 
@@ -114,7 +126,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-const motionScript = `(function(d,w){var h=d.documentElement;var r=w.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r){h.classList.add('motion')}var s=false;try{s=w.sessionStorage.getItem('conte:preloaded')==='1'}catch(e){}var f=w.location.search.indexOf('preload')>-1;if(!r&&(!s||f)){h.classList.add('preloading');setTimeout(function(){if(h.classList.contains('preloading')){h.classList.add('preload-reveal');h.classList.remove('preloading');w.dispatchEvent(new Event('conte:preloader-reveal'));w.dispatchEvent(new Event('conte:preloader-complete'))}},9000)}})(document,window)`
+const motionScript = `(function(d,w){var h=d.documentElement;var r=w.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r){h.classList.add('motion')}var s=false;try{s=w.sessionStorage.getItem('conte:preloaded')==='1'}catch(e){}var f=w.location.search.indexOf('preload')>-1;if(!r&&(!s||f)){h.classList.add('preloading');setTimeout(function(){if(h.classList.contains('preloading')){h.classList.add('preload-reveal');h.classList.remove('preloading');w.dispatchEvent(new Event('conte:preloader-reveal'));w.dispatchEvent(new Event('conte:preloader-complete'))}},5500)}})(document,window)`
 
 export default function RootLayout({
   children,
@@ -125,6 +137,7 @@ export default function RootLayout({
     <html
       lang="es-AR"
       className={`${archivo.variable} bg-background`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <head>

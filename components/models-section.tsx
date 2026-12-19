@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Bath, BedDouble, Check, Maximize2 } from 'lucide-react'
-import { DEFAULT_MODEL_ID, MODELS, formatPrice } from '@/lib/models'
+import { HOME_CONTENT, MODELS, formatPrice, getModelImageForFinish } from '@/lib/models'
 import { Heading } from './heading'
 import { gsap, MOTION, prefersReducedMotion, useGSAP } from '@/lib/gsap'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ export function ModelsSection() {
   loadedRef.current = loadedId
 
   const shown = MODELS.find((item) => item.id === loadedId) ?? model
-
+  const imageSrc = getModelImageForFinish(model, color.id)
   const selectModel = (id: string) => {
     setModelId(id)
     if (stage.current && stage.current.getBoundingClientRect().top < 80) {
@@ -85,75 +85,97 @@ export function ModelsSection() {
   return (
     <section
       id="modelos"
-      className="relative scroll-mt-16 bg-background py-20 md:scroll-mt-[72px] md:py-28 lg:py-36"
+      className="relative scroll-mt-16 overflow-hidden bg-background py-16 md:scroll-mt-[80px] md:py-24 lg:py-32"
     >
-      <div className="container-x">
-        <Heading className="text-4xl sm:text-6xl lg:text-7xl">Elegí tu modelo</Heading>
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-clip">
+        <div className="blob absolute -left-24 top-24 size-72 bg-primary/15 md:size-96" />
+        <div className="blob absolute -right-20 bottom-40 size-64 bg-sun/60 md:size-80" />
+      </div>
+
+      <div className="container-x relative">
+        <Heading className="text-4xl sm:text-6xl lg:text-7xl">{HOME_CONTENT.models.heading}</Heading>
 
         <div ref={viewer} data-reveal className="mt-10 md:mt-14">
-          <div className="grid border border-border bg-card lg:grid-cols-12">
-            <div
-              ref={stage}
-              className="relative order-1 aspect-[16/10] scroll-mt-20 overflow-hidden bg-steel lg:order-none lg:col-span-8 lg:row-start-1 lg:aspect-auto lg:min-h-[560px]"
-            >
-              {shown.id !== model.id && (
-                <Image
-                  key={shown.id}
-                  src={shown.image}
-                  alt=""
-                  aria-hidden
-                  fill
-                  sizes="(min-width: 1024px) 66vw, 100vw"
-                  className="object-cover"
-                />
-              )}
-              <Image
-                key={model.id}
-                src={model.image}
-                alt={`Render de la vivienda modelo ${model.name}, de ${model.area} metros cuadrados`}
-                fill
-                sizes="(min-width: 1024px) 66vw, 100vw"
-                quality={80}
-                priority={model.id === DEFAULT_MODEL_ID}
-                onLoad={handleImageLoad}
-                className={cn('object-cover', loadedId !== model.id && 'opacity-0')}
-              />
+          <div className="grid gap-0 lg:grid-cols-12">
+            <div className="relative order-1 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-1">
+              <div
+                ref={stage}
+                className="model-gallery-fullbleed relative aspect-[4/3] scroll-mt-20 overflow-hidden bg-transparent md:rounded-pop md:bg-steel md:shadow-2xl md:shadow-black/20 sm:aspect-[16/10] lg:aspect-auto lg:min-h-[600px]"
+              >
+                <div data-parallax="4" className="absolute inset-[-5%] will-change-transform">
+                  {shown.id !== model.id && (
+                    <Image
+                      key={shown.id}
+                      src={shown.image}
+                      alt=""
+                      aria-hidden
+                      fill
+                      sizes="(min-width: 1024px) 66vw, 100vw"
+                      className="object-cover"
+                    />
+                  )}
+                  <Image
+                    key={imageSrc}
+                    src={imageSrc}
+                    alt={`Render de la vivienda modelo ${model.name}, de ${model.area} metros cuadrados${model.finishImages?.[color.id] ? ` con terminación ${color.name}` : ''}`}
+                    fill
+                    sizes="(min-width: 1024px) 66vw, 100vw"
+                    quality={80}
+                    onLoad={handleImageLoad}
+                    className={cn('object-cover', loadedId !== model.id && 'opacity-0')}
+                  />
+                </div>
+              </div>
+
             </div>
 
             <div
-              className="order-2 flex flex-col gap-6 p-6 md:p-8 lg:order-none lg:col-span-4 lg:row-start-1"
+              className="card-pop relative z-10 order-2 mx-3 -mt-12 flex min-w-0 flex-col gap-6 rounded-pop bg-card p-4 shadow-2xl shadow-black/15 sm:p-6 md:mx-8 md:p-8 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mx-0 lg:mt-0 lg:self-center lg:rotate-1"
               aria-live="polite"
             >
-              <div data-model-info className="flex flex-col gap-1">
-                <p className="eyebrow text-muted-foreground lg:hidden">Modelo seleccionado</p>
-                <h3 className="display text-5xl md:text-6xl" style={{ fontStretch: '115%' }}>
-                  <Link
-                    href={`/modelos/${model.id}`}
-                    prefetch
-                    onClick={(event) => startModelTransition(event, model)}
-                    className="transition-colors hover:text-primary"
+              <div data-model-info className="flex min-w-0 flex-col gap-2">
+                <div className="flex min-w-0 items-baseline justify-between gap-2">
+                  <h3
+                    className="display min-w-0 flex-1 text-[clamp(1.125rem,5vw,2.25rem)] leading-none sm:text-[clamp(2rem,4vw,2.5rem)]"
+                    style={{ fontStretch: '115%' }}
                   >
-                    {model.name}
-                  </Link>
-                </h3>
+                    <Link
+                      href={`/modelos/${model.id}`}
+                      prefetch
+                      onClick={(event) => startModelTransition(event, model)}
+                      className="block truncate transition-colors hover:text-primary"
+                    >
+                      {model.name}
+                    </Link>
+                  </h3>
+                  <p className="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
+                    <span className="eyebrow text-[0.55rem] text-muted-foreground sm:text-xs">
+                      Desde
+                    </span>
+                    <span
+                      className="display text-[clamp(0.75rem,4vw,1.125rem)] sm:text-xl"
+                      style={{ fontStretch: '112%' }}
+                    >
+                      {formatPrice(model.price, model.currency)}
+                    </span>
+                  </p>
+                </div>
                 <p className="text-sm text-muted-foreground sm:text-base">
                   Entrega estimada en {model.deliveryDays} días
                 </p>
               </div>
 
-              <dl data-model-info className="grid grid-cols-3 border-y border-border">
-                <Spec icon={<Maximize2 className="size-4" aria-hidden />} value={String(model.area)} unit="m²" label="Superficie" />
-                <Spec icon={<BedDouble className="size-4" aria-hidden />} value={String(model.bedrooms)} label={model.bedrooms === 1 ? 'Dorm.' : 'Dorms.'} bordered />
-                <Spec icon={<Bath className="size-4" aria-hidden />} value={String(model.bathrooms)} label={model.bathrooms === 1 ? 'Baño' : 'Baños'} bordered />
-                <div className="col-span-3 flex flex-col gap-3 border-t border-border pt-3">
-                  <dt className="sr-only">Instalación</dt>
-                  <dd className="flex items-center gap-3 text-sm font-medium">
-                    <Check
-                      className="size-6 shrink-0 rounded-full bg-primary p-1 text-primary-foreground"
-                      aria-hidden
-                    />
-                    <span>Instalamos en todo el país</span>
-                  </dd>
+              <dl data-model-info className="flex flex-col gap-4">
+                <div className="grid min-w-0 grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl bg-muted">
+                  <Spec icon={<Maximize2 className="size-4" aria-hidden />} value={String(model.area)} unit="m²" label="Superficie" />
+                  <Spec icon={<BedDouble className="size-4" aria-hidden />} value={String(model.bedrooms)} label={model.bedrooms === 1 ? 'Dorm.' : 'Dorms.'} />
+                  <Spec
+                    icon={<Bath className="size-4" aria-hidden />}
+                    value={String(model.bathrooms)}
+                    label={model.bathrooms === 1 ? 'Baño' : 'Baños'}
+                  />
+                </div>
+                <div className="flex flex-col gap-3 rounded-pop bg-muted p-4">
                   <dt className="eyebrow text-muted-foreground">
                     Terminación exterior · {color.name}
                   </dt>
@@ -163,63 +185,80 @@ export function ModelsSection() {
                 </div>
               </dl>
 
-              <div data-model-info className="mt-auto flex flex-col gap-3">
-                <p className="flex items-baseline justify-between gap-4">
-                  <span className="text-sm text-muted-foreground">Desde</span>
-                  <span className="display text-3xl md:text-4xl" style={{ fontStretch: '112%' }}>
-                    {formatPrice(model.price, model.currency)}
-                  </span>
-                </p>
+              <div data-model-info>
                 <Link
                   href={`/modelos/${model.id}`}
                   prefetch
                   onClick={(event) => startModelTransition(event, model)}
-                  className="eyebrow group inline-flex min-h-14 items-center justify-between gap-6 bg-primary px-6 py-5 text-primary-foreground transition-colors hover:bg-foreground hover:text-background active:scale-[0.98]"
+                  aria-label={`Ver detalles del modelo ${model.name}`}
+                  className="eyebrow group inline-flex min-h-12 w-full items-center justify-between gap-3 rounded-lg bg-primary py-2 pl-5 pr-2 text-primary-foreground transition-all hover:bg-foreground hover:text-background active:scale-[0.97]"
                 >
-                  Ver detalle de la vivienda
-                  <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+                  Ver detalles
+                  <span className="grid size-10 place-items-center rounded-full bg-background text-foreground transition-transform duration-300 group-hover:rotate-45">
+                    <ArrowUpRight className="size-4" aria-hidden />
+                  </span>
                 </Link>
               </div>
             </div>
 
             <div
-              className="order-3 mx-6 mb-6 mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:order-none lg:col-span-12 lg:row-start-2 lg:mx-0 lg:mb-0 lg:mt-6 lg:grid-cols-6"
+              className="order-3 mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-24 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] lg:gap-5"
               role="group"
-              aria-label="Elegir otro modelo"
+              aria-label="Elegir modelo"
             >
-              <p className="eyebrow col-span-full text-muted-foreground lg:hidden">
-                Elegí otro modelo
+              <p className="eyebrow col-span-full text-muted-foreground">
+                <span className="lg:hidden">Otros modelos</span>
+                <span className="hidden lg:inline">Todos los modelos</span>
               </p>
-              {MODELS.filter((item) => item.id !== model.id).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectModel(item.id)}
-                  aria-label={`Mostrar ${item.name}, ${item.area} metros cuadrados`}
-                  className="group relative flex min-w-0 flex-col border border-border p-2 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:border-0 lg:p-0"
-                >
-                  <span className="relative block aspect-[4/3] w-full overflow-hidden bg-steel">
-                    <Image
-                      src={item.image}
-                      alt=""
-                      fill
-                      sizes="(min-width: 768px) 12vw, 25vw"
-                      quality={60}
-                      loading="lazy"
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  </span>
-                  <span className="mt-2 hidden h-0.5 w-full bg-border transition-colors group-hover:bg-primary lg:block" />
-                  <span className="mt-2 flex min-w-0 items-baseline justify-between gap-2">
-                    <span className="truncate text-xs font-semibold uppercase tracking-wide sm:text-sm">
-                      {item.name}
+              {MODELS.map((item, index) => {
+                const selected = item.id === model.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectModel(item.id)}
+                    aria-pressed={selected}
+                    aria-label={`Mostrar ${item.name}, ${item.area} metros cuadrados`}
+                    className={cn(
+                      'card-pop group relative flex min-w-0 flex-col rounded-pop bg-card p-2.5 text-left shadow-lg shadow-black/10 transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
+                      selected
+                        ? 'hidden rotate-0 ring-4 ring-primary lg:flex'
+                        : index % 2 === 0
+                          ? '-rotate-1 sm:-rotate-2'
+                          : 'rotate-1 sm:rotate-2',
+                    )}
+                  >
+                    <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[1.25rem] bg-steel">
+                      <Image
+                        src={item.image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 768px) 12vw, 25vw"
+                        quality={60}
+                        loading="lazy"
+                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
                     </span>
-                    <span className="eyebrow shrink-0 text-[0.65rem] text-muted-foreground sm:text-xs">
-                      {item.area} m²
+                    <span className="mt-3 flex min-w-0 flex-col gap-1.5 px-1 pb-1">
+                      <span className="truncate text-sm font-bold uppercase tracking-wide">
+                        {item.name}
+                      </span>
+                      <span
+                        className={cn(
+                          'eyebrow inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] transition-colors',
+                          selected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-sun text-foreground group-hover:bg-primary group-hover:text-primary-foreground',
+                        )}
+                      >
+                        {selected && <Check className="size-3" strokeWidth={3} aria-hidden />}
+                        {item.area} m²
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))}
+                  </button>
+                )
+              })}
+
             </div>
           </div>
         </div>
@@ -256,23 +295,26 @@ function Spec({
   value,
   unit,
   label,
-  bordered,
 }: {
   icon: React.ReactNode
   value: string
   unit?: string
   label: string
-  bordered?: boolean
 }) {
   return (
-    <div className={cn('flex flex-col gap-2 py-4', bordered && 'border-l border-border pl-4')}>
-      <dt className="flex items-center gap-2 text-muted-foreground">
-        {icon}
-        <span className="eyebrow text-[0.65rem] tracking-[0.06em]">{label}</span>
+    <div className="flex min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-2 text-center">
+      <dt className="flex min-w-0 items-center justify-center gap-1 text-muted-foreground">
+        <span className="hidden shrink-0 sm:block">{icon}</span>
+        <span className="eyebrow min-w-0 truncate text-[0.55rem] leading-tight tracking-normal sm:text-[0.7rem] sm:tracking-[0.06em]">
+          {label}
+        </span>
       </dt>
-      <dd className="display text-3xl" style={{ fontStretch: '110%' }}>
-        {value}
-        {unit && <span className="ml-1 text-base">{unit}</span>}
+      <dd
+        className="display flex min-w-0 flex-nowrap items-baseline justify-center gap-x-1 whitespace-nowrap text-[clamp(0.8rem,4vw,1.25rem)] sm:text-2xl"
+        style={{ fontStretch: '110%' }}
+      >
+        <span className="min-w-0 break-words">{value}</span>
+        {unit && <span className="text-[clamp(0.6rem,3vw,1rem)]">{unit}</span>}
       </dd>
     </div>
   )

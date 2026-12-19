@@ -3,15 +3,27 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
-import type { HouseModel } from '@/lib/models'
+import { getModelImageForFinish, type HouseModel } from '@/lib/models'
+import { useSelection } from './selection-provider'
 
 type Props = {
   model: HouseModel
 }
 
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const navButton =
+  'inline-flex size-10 items-center justify-center rounded-full bg-steel/55 text-steel-foreground backdrop-blur-sm transition-colors hover:bg-steel active:scale-95 md:size-11'
+
 export function ModelGallery({ model }: Props) {
+  const { color } = useSelection()
+  const finishImage = model.finishImages?.[color.id]
   const items = [
-    { src: model.image, alt: `Vista exterior de la vivienda ${model.name}`, isPlan: false },
+    {
+      src: getModelImageForFinish(model, color.id),
+      alt: `Vista exterior de la vivienda ${model.name}${finishImage ? ` con terminación ${color.name}` : ''}`,
+      isPlan: false,
+    },
     ...model.gallery.map((photo) => ({ ...photo, isPlan: false })),
     ...model.plans.map((plan) => ({ ...plan, isPlan: true })),
   ]
@@ -19,15 +31,19 @@ export function ModelGallery({ model }: Props) {
   const [previousIndex, setPreviousIndex] = useState<number | null>(null)
   const [isOpen, setIsOpen] = useState(false)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const thumbsRef = useRef<HTMLDivElement>(null)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   const activeItem = items[activeIndex]
   const previousItem = previousIndex === null ? null : items[previousIndex]
+  const hasMany = items.length > 1
+
   const changeTo = (nextIndex: number) => {
     if (nextIndex === activeIndex) return
     setPreviousIndex(activeIndex)
     setActiveIndex(nextIndex)
   }
+
   const step = (direction: -1 | 1) => {
     changeTo((activeIndex + direction + items.length) % items.length)
   }
@@ -40,21 +56,48 @@ export function ModelGallery({ model }: Props) {
     else if (!isOpen && dialog.open) dialog.close()
   }, [isOpen])
 
-  return (
-    <section className="relative overflow-hidden bg-steel text-steel-foreground md:h-[calc(100svh-120px)] md:min-h-[520px]">
-      <div aria-hidden className="absolute inset-0 overflow-hidden md:hidden">
-        <Image
-          src={activeItem.src}
-          alt=""
-          fill
-          sizes="100vw"
-          className="scale-110 object-cover opacity-35 blur-2xl"
-        />
-      </div>
+  useEffect(() => {
+    setActiveIndex(0)
+    setPreviousIndex(null)
+  }, [color.id, model.id])
 
-      <div
-        className="relative aspect-[3/2] w-full bg-steel/30 sm:aspect-[16/10] md:absolute md:inset-0 md:aspect-auto"
-      >
+  useEffect(() => {
+    const strip = thumbsRef.current
+    const thumb = strip?.children[activeIndex]
+    if (!strip || !(thumb instanceof HTMLElement)) return
+
+    strip.scrollTo({
+      left: thumb.offsetLeft - (strip.clientWidth - thumb.clientWidth) / 2,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    })
+  }, [activeIndex])
+
+  const imageClass = (isPlan: boolean, main = false) =>
+    isPlan
+      ? 'bg-white object-contain p-3 sm:p-5'
+      : main
+        ? 'bg-transparent object-cover object-center'
+        : 'object-cover object-center'
+
+  return (
+    <div
+      role="group"
+      aria-roledescription="carrusel"
+      aria-label={`Galería de ${model.name}`}
+      className="model-gallery-fullbleed"
+      onKeyDown={(event) => {
+        if (!hasMany || isOpen) return
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault()
+          step(-1)
+        }
+        if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          step(1)
+        }
+      }}
+    >
+      <div className="relative aspect-video overflow-visible bg-transparent sm:aspect-[3/2] sm:overflow-hidden sm:rounded-pop sm:bg-steel lg:aspect-[16/10]">
         {previousItem && (
           <Image
             key={`previous-${previousItem.isPlan}-${previousItem.src}`}
@@ -62,14 +105,11 @@ export function ModelGallery({ model }: Props) {
             alt=""
             aria-hidden
             fill
-            sizes="100vw"
-            className={`${
-              previousItem.isPlan
-                ? 'bg-white object-contain p-3 sm:p-4'
-                : 'object-cover object-center'
-            } gallery-image-exit`}
+            sizes="(min-width: 1024px) 66vw, 100vw"
+            className={`${imageClass(previousItem.isPlan, true)} gallery-image-exit`}
           />
         )}
+
         <button
           type="button"
           onTouchStart={(event) => {
@@ -102,7 +142,7 @@ export function ModelGallery({ model }: Props) {
           }}
           aria-label={`Abrir imagen ampliada: ${activeItem.alt}`}
           aria-haspopup="dialog"
-          className="absolute inset-0 z-[1] block size-full cursor-zoom-in touch-pan-y"
+          className={`absolute inset-0 z-[1] block size-full cursor-zoom-in touch-pan-y ${focusRing}`}
         >
           <Image
             key={`${activeItem.isPlan}-${activeItem.src}`}
@@ -110,90 +150,99 @@ export function ModelGallery({ model }: Props) {
             alt={activeItem.alt}
             fill
             priority
-            sizes="100vw"
+            loading="eager"
+            sizes="(min-width: 1024px) 66vw, 100vw"
             onAnimationEnd={() => {
               if (previousIndex !== null) setPreviousIndex(null)
             }}
-            className={`${activeItem.isPlan ? 'bg-white object-contain p-3 sm:p-4' : 'object-cover object-center'}${
+            className={`${imageClass(activeItem.isPlan, true)}${
               previousIndex !== null ? ' gallery-image-enter' : ''
             }`}
           />
-          <span className="absolute right-3 top-3 inline-flex size-8 items-center justify-center bg-steel/60 text-steel-foreground/90 backdrop-blur-sm">
-            <Maximize2 className="size-3.5" aria-hidden />
-          </span>
         </button>
-      </div>
 
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-steel/55 via-transparent to-steel/35 md:from-steel/75"
-      />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24 bg-gradient-to-t from-steel/55 to-transparent"
+        />
 
-      {items.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={() => step(-1)}
-            aria-label="Imagen anterior"
-            className="absolute left-2 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center bg-steel/45 text-steel-foreground/90 backdrop-blur-sm transition-colors hover:bg-steel/80 hover:text-steel-foreground sm:left-4 sm:size-10 md:left-6 md:size-12"
+        <span
+          aria-hidden
+          className="pointer-events-none absolute right-3 top-3 z-[2] inline-flex size-9 items-center justify-center rounded-full bg-steel/55 text-steel-foreground backdrop-blur-sm"
+        >
+          <Maximize2 className="size-4" />
+        </span>
+
+        {hasMany && (
+          <div
+            ref={thumbsRef}
+            aria-label="Elegir imagen de la galería"
+            className="absolute bottom-2 left-2 z-[3] mx-auto flex w-fit max-w-[calc(100%-1rem)] touch-pan-x snap-x gap-1 overflow-x-auto overscroll-x-contain rounded-lg border border-white/30 bg-steel/80 p-1 shadow-lg backdrop-blur-sm [scrollbar-width:none]"
           >
-            <ChevronLeft className="size-5" aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => step(1)}
-            aria-label="Imagen siguiente"
-            className="absolute right-2 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center bg-steel/45 text-steel-foreground/90 backdrop-blur-sm transition-colors hover:bg-steel/80 hover:text-steel-foreground sm:right-4 sm:size-10 md:right-6 md:size-12"
-          >
-            <ChevronRight className="size-5" aria-hidden />
-          </button>
-        </>
-      )}
-
-      {items.length > 1 && (
-        <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-end bg-gradient-to-t from-steel/75 via-steel/20 to-transparent px-3 pb-3 pt-12 md:bg-transparent md:px-10 md:pb-8 md:pt-0">
-          <div className="flex max-w-[72vw] touch-pan-x gap-1.5 overflow-x-auto overscroll-x-contain pb-1 md:max-w-[70vw] md:gap-2">
-            {items.map((item, index) => (
-              <button
-                key={`${item.isPlan}-${item.src}-${index}`}
-                type="button"
-                onClick={() => changeTo(index)}
-                aria-label={`Ver ${item.isPlan ? 'plano' : 'foto'}: ${item.alt}`}
-                aria-pressed={index === activeIndex}
-                className={`relative size-10 shrink-0 overflow-hidden border-2 sm:size-12 md:size-20 ${
-                  index === activeIndex ? 'border-primary' : 'border-steel-foreground/60'
-                }`}
-              >
-                <Image
-                  src={item.src}
-                  alt=""
-                  fill
-                  sizes="80px"
-                  className={
-                    item.isPlan ? 'bg-white object-contain p-1' : 'bg-steel object-contain'
-                  }
-                />
-              </button>
-            ))}
+            {items.map((item, index) => {
+              const active = index === activeIndex
+              return (
+                <button
+                  key={`${item.isPlan}-${item.src}-${index}`}
+                  type="button"
+                  onClick={() => changeTo(index)}
+                  aria-label={`Ver ${item.isPlan ? 'plano' : 'foto'}: ${item.alt}`}
+                  aria-pressed={active}
+                  className={`relative h-10 w-14 shrink-0 snap-start overflow-hidden rounded-md transition-opacity sm:h-12 sm:w-16 ${
+                    active
+                      ? 'ring-2 ring-primary ring-offset-2 ring-offset-steel'
+                      : 'opacity-75 hover:opacity-100'
+                  } ${focusRing}`}
+                >
+                  <Image
+                    src={item.src}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className={item.isPlan ? 'bg-white object-contain p-1' : 'bg-steel object-cover'}
+                  />
+                  {item.isPlan && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-x-0 bottom-0 bg-steel/80 py-0.5 text-center text-[10px] font-medium text-steel-foreground"
+                    >
+                      Plano
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <dialog
         ref={dialogRef}
         aria-label={`Imagen ampliada: ${activeItem.alt}`}
         className="fixed inset-0 m-auto h-dvh w-screen max-h-none max-w-none bg-black/95 p-4 text-white backdrop:bg-black/95"
-        onCancel={(event) => {
-          event.preventDefault()
-          setIsOpen(false)
-        }}
+        onCancel={() => setIsOpen(false)}
         onClose={() => setIsOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) setIsOpen(false)
         }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            setIsOpen(false)
+            return
+          }
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault()
+            step(-1)
+          }
+          if (event.key === 'ArrowRight') {
+            event.preventDefault()
+            step(1)
+          }
+        }}
       >
         <div className="flex h-full w-full items-center justify-center">
-          <div className="relative h-[84svh] w-full max-w-7xl">
+          <div className="relative h-[80svh] w-full max-w-7xl">
             <Image
               src={activeItem.src}
               alt={activeItem.alt}
@@ -202,17 +251,39 @@ export function ModelGallery({ model }: Props) {
               className="object-contain"
             />
           </div>
+
           <button
             type="button"
             autoFocus
             onClick={() => setIsOpen(false)}
             aria-label="Cerrar imagen ampliada"
-            className="absolute right-4 top-4 z-10 inline-flex size-12 items-center justify-center bg-steel text-steel-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            className={`absolute right-4 top-4 z-10 inline-flex size-12 items-center justify-center rounded-full bg-steel text-steel-foreground transition-colors hover:bg-primary hover:text-primary-foreground ${focusRing}`}
           >
             <X className="size-5" aria-hidden />
           </button>
+
+          {hasMany && (
+            <>
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="Imagen anterior"
+                className={`absolute left-3 top-1/2 z-10 -translate-y-1/2 sm:left-6 ${navButton} ${focusRing}`}
+              >
+                <ChevronLeft className="size-5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="Imagen siguiente"
+                className={`absolute right-3 top-1/2 z-10 -translate-y-1/2 sm:right-6 ${navButton} ${focusRing}`}
+              >
+                <ChevronRight className="size-5" aria-hidden />
+              </button>
+            </>
+          )}
         </div>
       </dialog>
-    </section>
+    </div>
   )
 }

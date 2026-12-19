@@ -3,7 +3,11 @@
 import Image from 'next/image'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { MODEL_TOUR_CURTAIN_EVENT, MODEL_TOUR_OPEN_EVENT } from '@/lib/events'
+import {
+  MODEL_TOUR_CURTAIN_COMPLETE_EVENT,
+  MODEL_TOUR_CURTAIN_EVENT,
+  MODEL_TOUR_OPEN_EVENT,
+} from '@/lib/events'
 import { DEFAULT_TOUR, type TourData } from './plan-tour'
 
 /* ---------------------------------------------------------------------------
@@ -152,17 +156,25 @@ const PhotoLayer = memo(function PhotoLayer({
 
 const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
-const overlayBtn = `pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 border border-white/20 bg-steel/75 px-3 text-sm text-steel-foreground backdrop-blur-md transition-colors hover:border-primary ${focusRing}`
-const stepBtn = `inline-flex min-h-12 flex-1 items-center justify-center gap-2 border border-steel-border transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-30 ${focusRing}`
+const overlayBtn = `pointer-events-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/20 bg-steel/75 px-3 text-sm text-steel-foreground backdrop-blur-md transition-colors hover:border-primary hover:bg-primary ${focusRing}`
+const stepBtn = `inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-steel-border transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-30 ${focusRing}`
 
 /* ── acceso al recorrido ────────────────────────────────────────────────── */
 
-export function PlanTour({ tour = DEFAULT_TOUR }: { tour?: TourData }) {
+export function PlanTour({
+  tour = DEFAULT_TOUR,
+  showTrigger = true,
+}: {
+  tour?: TourData
+  showTrigger?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const openerRef = useRef<HTMLButtonElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
+  const pendingOpenRef = useRef(false)
 
   const close = useCallback(() => {
+    pendingOpenRef.current = false
     setOpen(false)
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch((error: unknown) => {
@@ -174,14 +186,25 @@ export function PlanTour({ tour = DEFAULT_TOUR }: { tour?: TourData }) {
     else openerRef.current?.focus({ preventScroll: true })
   }, [])
 
+  const openAfterCurtain = useCallback(() => {
+    if (!pendingOpenRef.current) return
+    pendingOpenRef.current = false
+    setOpen(true)
+  }, [])
+
+  useEffect(() => {
+    window.addEventListener(MODEL_TOUR_CURTAIN_COMPLETE_EVENT, openAfterCurtain)
+    return () => window.removeEventListener(MODEL_TOUR_CURTAIN_COMPLETE_EVENT, openAfterCurtain)
+  }, [openAfterCurtain])
+
   const enter = useCallback((trigger: HTMLElement | null = openerRef.current) => {
     returnFocusRef.current = trigger
-    setOpen(true)
-    window.dispatchEvent(new Event(MODEL_TOUR_CURTAIN_EVENT))
-    const request = document.documentElement.requestFullscreen?.()
-    request?.catch((error: unknown) => {
-      console.error('No se pudo activar pantalla completa.', error)
-    })
+    if (prefersReducedMotion()) {
+      setOpen(true)
+    } else {
+      pendingOpenRef.current = true
+      window.dispatchEvent(new Event(MODEL_TOUR_CURTAIN_EVENT))
+    }
   }, [])
 
   useEffect(() => {
@@ -197,19 +220,21 @@ export function PlanTour({ tour = DEFAULT_TOUR }: { tour?: TourData }) {
 
   return (
     <>
-      <button
-        ref={openerRef}
-        type="button"
-        onClick={(event) => enter(event.currentTarget)}
-        aria-label="Iniciar recorrido virtual"
-        aria-haspopup="dialog"
-        className={`inline-flex min-h-14 w-full items-center gap-3 border border-steel-border px-4 py-3 text-steel-foreground transition-colors hover:border-primary hover:text-primary ${focusRing}`}
-      >
-        <span className="grid size-10 shrink-0 place-items-center bg-primary text-primary-foreground">
-          <Icon name="play" className="size-4" filled />
-        </span>
-        <span className="eyebrow text-left">Recorrido virtual</span>
-      </button>
+      {showTrigger && (
+        <button
+          ref={openerRef}
+          type="button"
+          onClick={(event) => enter(event.currentTarget)}
+          aria-label="Iniciar recorrido virtual"
+          aria-haspopup="dialog"
+          className={`inline-flex min-h-12 w-full items-center gap-3 rounded-lg border border-steel-border px-4 py-2 text-steel-foreground transition-colors hover:border-primary hover:text-primary ${focusRing}`}
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <Icon name="play" className="size-4" filled />
+          </span>
+          <span className="eyebrow text-left">Recorrido virtual</span>
+        </button>
+      )}
       {open && createPortal(<Tour tour={tour} onClose={close} />, document.body)}
     </>
   )
@@ -466,7 +491,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
         }`}
       >
         <span
-          className={`grid size-7 shrink-0 place-items-center border text-xs tabular-nums ${
+          className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs tabular-nums ${
             on ? 'border-primary bg-primary text-primary-foreground' : 'border-steel-border'
           }`}
         >
@@ -484,7 +509,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
         type="button"
         onClick={() => go(n)}
         aria-current={on ? 'step' : undefined}
-        className={`min-h-11 shrink-0 border px-3 text-sm transition-colors ${focusRing} ${
+        className={`min-h-11 shrink-0 rounded-full border px-3 text-sm transition-colors ${focusRing} ${
           on ? 'border-primary bg-primary text-primary-foreground' : 'border-steel-border hover:border-primary'
         }`}
       >
@@ -666,7 +691,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
           <div
             role="group"
             aria-label="Vista"
-            className="pointer-events-auto flex border border-white/20 bg-steel/75 backdrop-blur-md"
+            className="pointer-events-auto flex overflow-hidden rounded-full border border-white/20 bg-steel/75 backdrop-blur-md"
           >
             <button
               type="button"
@@ -723,7 +748,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
         >
           <p
             aria-live="polite"
-            className="eyebrow min-h-11 border border-white/20 bg-steel/75 px-3 py-3 text-steel-foreground backdrop-blur-md"
+            className="eyebrow min-h-11 rounded-full border border-white/20 bg-steel/75 px-4 py-3 text-steel-foreground backdrop-blur-md"
           >
             {moving ? `Yendo a ${stop.name}` : stop.name}
           </p>
@@ -744,7 +769,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
         >
           <p
             aria-hidden="true"
-            className={`flex min-h-11 items-center gap-2 border border-white/20 bg-steel/75 px-3 text-sm text-steel-foreground backdrop-blur-md transition-opacity duration-700 ${
+            className={`flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-steel/75 px-4 text-sm text-steel-foreground backdrop-blur-md transition-opacity duration-700 ${
               inPhoto && !hinted ? 'opacity-100' : 'opacity-0'
             }`}
           >
@@ -756,7 +781,7 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
             onClick={showPlan}
             aria-label={`Ver plano, estás en ${stop.name}`}
             style={{ aspectRatio: `${mini.w} / ${mini.h}` }}
-            className={`pointer-events-auto relative block max-h-[40dvh] w-24 shrink-0 overflow-hidden border border-white/50 bg-card shadow-lg transition-transform hover:-translate-y-0.5 sm:w-28 ${focusRing}`}
+            className={`pointer-events-auto relative block max-h-[40dvh] w-24 shrink-0 overflow-hidden rounded-2xl border border-white/50 bg-card shadow-lg transition-transform hover:-translate-y-0.5 sm:w-28 ${focusRing}`}
           >
             <svg viewBox={`${mini.x} ${mini.y} ${mini.w} ${mini.h}`} className="absolute inset-0 size-full" aria-hidden="true">
               <image href={tour.planSrc} width={pw} height={ph} />
@@ -772,17 +797,21 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
         className={`relative z-10 flex min-h-0 shrink-0 flex-col bg-steel ${
           side
             ? 'order-1 w-[clamp(18rem,34vw,26rem)] border-r border-steel-border pl-[env(safe-area-inset-left)]'
-            : 'max-h-[58dvh] border-t border-steel-border pb-[env(safe-area-inset-bottom)]'
+            : 'max-h-[58dvh] rounded-t-[1.25rem] border-x border-t border-steel-border pb-[env(safe-area-inset-bottom)]'
         }`}
       >
+        {!side && <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-primary/80" />}
         <div className="flex shrink-0 gap-1 px-4 pt-3 sm:px-6" aria-hidden="true">
           {tour.stops.slice(1).map((s, i) => (
-            <span key={s.id} className={`h-1 flex-1 transition-colors duration-500 ${i + 1 <= target ? 'bg-primary' : 'bg-steel-border'}`} />
+            <span key={s.id} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i + 1 <= target ? 'bg-primary' : 'bg-steel-border'}`} />
           ))}
         </div>
 
         <div aria-live="polite" className="flex shrink-0 items-start justify-between gap-3 px-4 pb-2 pt-3 sm:px-6">
           <div className="min-w-0">
+            <p aria-hidden="true" className="eyebrow mb-1 text-primary">
+              CONTE · Recorrido virtual
+            </p>
             <h3 className="display text-3xl sm:text-4xl">{stop.name}</h3>
             {stop.dims && (
               <p className="mt-1 text-sm tabular-nums text-steel-muted">
@@ -833,7 +862,13 @@ function Tour({ tour, onClose }: { tour: TourData; onClose: () => void }) {
               <Icon name="prev" />
               <span className="eyebrow">Anterior</span>
             </button>
-            <button type="button" aria-label="Ambiente siguiente" disabled={target >= last} onClick={() => go(target + 1)} className={stepBtn}>
+            <button
+              type="button"
+              aria-label="Ambiente siguiente"
+              disabled={target >= last}
+              onClick={() => go(target + 1)}
+              className={`${stepBtn} border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`}
+            >
               <span className="eyebrow">Siguiente</span>
               <Icon name="next" />
             </button>

@@ -1,8 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { MODEL_TOUR_CURTAIN_EVENT } from '@/lib/events'
+import {
+  MODEL_TOUR_CURTAIN_COMPLETE_EVENT,
+  MODEL_TOUR_CURTAIN_EVENT,
+} from '@/lib/events'
+import { WaveCurtainClip } from './wave-curtain'
 
 type TransitionRequest = {
   href: string
@@ -10,7 +14,7 @@ type TransitionRequest = {
 }
 
 type TransitionState = {
-  name: string
+  name?: string
   href?: string
   targetPath?: string
   purpose: 'route' | 'tour'
@@ -25,6 +29,7 @@ const FAILSAFE_DURATION = 6000
 export function ModelTransitionCurtain() {
   const router = useRouter()
   const pathname = usePathname()
+  const waveClipId = useId().replace(/:/g, '')
   const [transition, setTransition] = useState<TransitionState | null>(null)
   const active = useRef(false)
   const navigationTimer = useRef<number | null>(null)
@@ -57,8 +62,9 @@ export function ModelTransitionCurtain() {
       if (active.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
       active.current = true
-      setTransition({ name: 'Tu casa puede ser esta', purpose: 'tour', phase: 'cover' })
+      setTransition({ purpose: 'tour', phase: 'cover' })
       failsafeTimer.current = window.setTimeout(() => {
+        window.dispatchEvent(new Event(MODEL_TOUR_CURTAIN_COMPLETE_EVENT))
         setTransition((current) =>
           current?.purpose === 'tour' ? { ...current, phase: 'reveal' } : current,
         )
@@ -101,27 +107,30 @@ export function ModelTransitionCurtain() {
 
   if (!transition) return null
 
+  const isTour = transition.purpose === 'tour'
+
   return (
-    <div
-      aria-live="polite"
-      aria-label={
-        transition.purpose === 'tour'
-          ? transition.name
-          : `Abriendo la ficha de ${transition.name}`
-      }
-      className="model-transition-curtain fixed inset-0 z-[110] grid place-items-center overflow-hidden bg-[#fc5801] text-white"
-      data-phase={transition.phase}
-      role="status"
-    >
-      <p
-        className={`model-transition-curtain__name display mx-auto w-full max-w-[16ch] px-5 text-center leading-[0.95] ${
-          transition.purpose === 'tour'
-            ? 'text-[clamp(2.5rem,10vw,7.5rem)]'
-            : 'text-[clamp(3rem,12vw,8rem)]'
-        }`}
+    <>
+      <WaveCurtainClip id={waveClipId} />
+      <div
+        aria-hidden={isTour || undefined}
+        aria-live={isTour ? undefined : 'polite'}
+        aria-label={isTour ? undefined : `Abriendo la ficha de ${transition.name}`}
+        className="model-transition-curtain fixed inset-0 z-[110] grid place-items-center overflow-hidden bg-[#fc5801] text-white"
+        data-phase={transition.phase}
+        style={{ clipPath: `url(#${waveClipId})` }}
+        role={isTour ? undefined : 'status'}
       >
-        {transition.name}
-      </p>
-    </div>
+        {isTour ? (
+          <span className="display mx-auto max-w-[11ch] px-5 text-center text-[clamp(2rem,8vw,5rem)] leading-[0.95] tracking-tight">
+            Tu próxima casa
+          </span>
+        ) : (
+          <p className="model-transition-curtain__name display mx-auto w-full max-w-[16ch] px-5 text-center text-[clamp(3rem,12vw,8rem)] leading-[0.95]">
+            {transition.name}
+          </p>
+        )}
+      </div>
+    </>
   )
 }

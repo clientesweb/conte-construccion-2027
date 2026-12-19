@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { WaveCurtainClip } from './wave-curtain'
 
 /* ---------------------------------------------------------------------------
    Preloader CONTE
@@ -10,11 +11,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
    3. "Salida": el telón sube y deja ver el hero.
    --------------------------------------------------------------------------- */
 
-const MIN_LOAD = 2400 // ms mínimos de la fase de obra
-const MAX_WAIT = 6000 // ms máximos esperando la carga real
-const LOGO_MS = 1900 // ms que dura la fase de marca antes de salir
-const EXIT_MS = 1100 // ms del telón subiendo (igual que en el CSS)
-const REVEAL_DELAY = 350 // ms después de iniciar la salida en que arranca el hero
+const MIN_LOAD = 1000 // ms mínimos de la fase de obra
+const MAX_WAIT = 1400 // ms máximos esperando la carga real
+const LOGO_MS = 1300 // ms que dura la fase de marca antes de salir
+const EXIT_MS = 650 // ms del telón subiendo (igual que en el CSS)
+const REVEAL_DELAY = 200 // ms después de iniciar la salida en que arranca el hero
 
 type Phase = 'load' | 'logo' | 'exit' | 'done'
 
@@ -61,6 +62,7 @@ const SUBTITLE = [
 
 export function Preloader() {
   const [phase, setPhase] = useState<Phase>('load')
+  const waveClipId = useId().replace(/:/g, '')
   const rootRef = useRef<HTMLDivElement>(null)
   const valueRef = useRef<HTMLSpanElement>(null)
 
@@ -144,24 +146,27 @@ export function Preloader() {
   if (phase === 'done') return null
 
   return (
-    <div
-      ref={rootRef}
-      className="preloader fixed inset-0 z-[100] overflow-hidden bg-steel text-steel-foreground"
-      data-phase={phase}
-      role="status"
-      aria-label="Cargando CONTE Construcción"
-    >
-      {/* ── Fase 1: obra ─────────────────────────────── */}
-      <div className="pl-stage absolute inset-0" aria-hidden="true">
-        <div className="pl-grid absolute inset-0" />
+    <>
+      <WaveCurtainClip id={waveClipId} />
+      <div
+        ref={rootRef}
+        className="preloader fixed inset-0 z-[100] overflow-hidden bg-steel text-steel-foreground"
+        data-phase={phase}
+        style={phase === 'exit' ? { clipPath: `url(#${waveClipId})` } : undefined}
+        role="status"
+        aria-label="Cargando CONTE Construcción"
+      >
+        {/* ── Fase 1: obra ─────────────────────────────── */}
+        <div className="pl-stage absolute inset-0" aria-hidden="true">
+          <div className="pl-grid absolute inset-0" />
 
-        <div className="container-x relative flex h-full flex-col pt-6 pb-8 md:pb-10">
-          <div className="grid flex-1 place-items-center">
-            <svg
-              viewBox="0 20 600 300"
-              className="pl-house w-[min(92vw,58rem)] max-h-[46vh]"
-              fill="none"
-            >
+          <div className="container-x relative flex h-full flex-col pt-6 pb-8 md:pb-10">
+            <div className="grid flex-1 place-items-center">
+              <svg
+                viewBox="0 20 600 300"
+                className="pl-house w-[min(92vw,58rem)] max-h-[46vh]"
+                fill="none"
+              >
               <defs>
                 <pattern
                   id="pl-hatch"
@@ -200,50 +205,51 @@ export function Preloader() {
               <text className="pl-dim-label pl-fill" style={t(0.25, 0.15)} x="290" y="50" textAnchor="middle">
                 12,40 m
               </text>
-            </svg>
-          </div>
+              </svg>
+            </div>
 
-          <div className="flex items-end">
-            <div className="display flex items-end text-[clamp(4.5rem,17vw,13rem)] leading-[0.8]">
-              <span ref={valueRef} className="tabular-nums">
-                000
-              </span>
-              <span className="mb-[0.06em] ml-[0.06em] text-[0.26em] text-[#fc5801]">%</span>
+            <div className="flex items-end">
+              <div className="display flex items-end text-[clamp(4.5rem,17vw,13rem)] leading-[0.8]">
+                <span ref={valueRef} className="tabular-nums">
+                  000
+                </span>
+                <span className="mb-[0.06em] ml-[0.06em] text-[0.26em] text-[#fc5801]">%</span>
+              </div>
             </div>
           </div>
+
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-steel-border">
+            <div className="pl-bar h-full origin-left bg-[#fc5801]" />
+          </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-steel-border">
-          <div className="pl-bar h-full origin-left bg-[#fc5801]" />
+        {/* ── Fase 2: marca ────────────────────────────── */}
+        <div className="pl-wall absolute inset-0" aria-hidden="true" />
+        <div className="pl-logo absolute inset-0 grid place-items-center" aria-hidden="true">
+          <div className="pl-logo-inner">
+            <svg viewBox="60 336 680 130" className="w-[min(78vw,46rem)]" fill="#fff">
+              <defs>
+                <clipPath id="pl-clip-word">
+                  <rect x="50" y="336" width="700" height="80" />
+                </clipPath>
+                <clipPath id="pl-clip-sub">
+                  <rect x="200" y="424" width="400" height="40" />
+                </clipPath>
+              </defs>
+              <g className="pl-letters" clipPath="url(#pl-clip-word)">
+                {WORDMARK.map((d, i) => (
+                  <path key={i} d={d} style={{ '--i': i } as CSSProperties} />
+                ))}
+              </g>
+              <g className="pl-sub" clipPath="url(#pl-clip-sub)">
+                {SUBTITLE.map((d, i) => (
+                  <path key={i} d={d} style={{ '--i': i } as CSSProperties} />
+                ))}
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
-
-      {/* ── Fase 2: marca ────────────────────────────── */}
-      <div className="pl-wall absolute inset-0" aria-hidden="true" />
-      <div className="pl-logo absolute inset-0 grid place-items-center" aria-hidden="true">
-        <div className="pl-logo-inner">
-          <svg viewBox="60 336 680 130" className="w-[min(78vw,46rem)]" fill="#fff">
-            <defs>
-              <clipPath id="pl-clip-word">
-                <rect x="50" y="336" width="700" height="80" />
-              </clipPath>
-              <clipPath id="pl-clip-sub">
-                <rect x="200" y="424" width="400" height="40" />
-              </clipPath>
-            </defs>
-            <g className="pl-letters" clipPath="url(#pl-clip-word)">
-              {WORDMARK.map((d, i) => (
-                <path key={i} d={d} style={{ '--i': i } as CSSProperties} />
-              ))}
-            </g>
-            <g className="pl-sub" clipPath="url(#pl-clip-sub)">
-              {SUBTITLE.map((d, i) => (
-                <path key={i} d={d} style={{ '--i': i } as CSSProperties} />
-              ))}
-            </g>
-          </svg>
-        </div>
-      </div>
-    </div>
+    </>
   )
 }

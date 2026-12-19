@@ -1,6 +1,5 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { useGSAP } from '@gsap/react'
 
 export const MOTION = {
@@ -15,14 +14,13 @@ export const MOTION = {
   duration: {
     reveal: 0.9,
     heading: 1.1,
-    scroll: 1.1,
     image: 1.6,
     counter: 1.8,
   },
 } as const
 
 if (typeof window !== 'undefined') {
-  gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP)
+  gsap.registerPlugin(ScrollTrigger, useGSAP)
   ScrollTrigger.config({ ignoreMobileResize: true })
 }
 

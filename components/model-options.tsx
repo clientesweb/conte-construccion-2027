@@ -1,6 +1,5 @@
 'use client'
 
-import { Check } from 'lucide-react'
 import { formatPrice, type HouseModel } from '@/lib/models'
 import { modelInquiryUrl } from '@/lib/site'
 import { FinishColorPicker } from './finish-color-picker'
@@ -15,43 +14,42 @@ export function ModelOptions({ model }: { model: HouseModel }) {
   return (
     <>
       <div>
-        <p className="flex items-center gap-3 text-sm font-medium">
-          <Check
-            className="size-6 shrink-0 rounded-full bg-primary p-1 text-primary-foreground"
-            aria-hidden
-          />
-          <span>Instalamos en todo el país</span>
+        <p className="eyebrow text-steel-muted">Precio desde</p>
+        <p className="display mt-1 text-[clamp(2rem,7vw,2.75rem)] leading-none">
+          {formatPrice(model.price, model.currency)}
         </p>
       </div>
 
-      <div>
-        <p id="model-colors-label" className="eyebrow text-steel-muted">
-          Terminación exterior · {color.name}
-        </p>
-        <div className="mt-3">
+      <div className="border-t border-steel-border pt-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p id="model-colors-label" className="text-sm text-steel-muted">
+            Terminación exterior
+          </p>
+          <span className="text-sm font-semibold">{color.name}</span>
+        </div>
+        <div className="mt-4">
           <FinishColorPicker
             colorId={color.id}
             onSelect={setColorId}
+            size="large"
             tone="steel"
             labelledBy="model-colors-label"
           />
         </div>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <p className="flex items-baseline justify-between gap-4">
-          <span className="text-sm text-steel-muted">Desde</span>
-          <span className="display text-2xl">{formatPrice(model.price, model.currency)}</span>
-        </p>
+      <div className="flex flex-col gap-3">
         <a
           id="consulta-modelo"
           href={inquiryUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="eyebrow inline-flex min-h-14 items-center justify-between gap-6 bg-primary px-6 py-5 text-primary-foreground transition-colors hover:bg-steel-foreground"
+          className="eyebrow group inline-flex min-h-12 items-center justify-between gap-4 rounded-lg bg-primary py-2 pl-5 pr-2 text-primary-foreground transition-colors hover:bg-steel-foreground active:scale-[0.97]"
         >
-          Consultar modelo
-          <WhatsAppIcon className="size-5 shrink-0 text-[#25D366]" />
+          Consultar por WhatsApp
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-steel transition-transform duration-300 group-hover:scale-110">
+            <WhatsAppIcon className="size-5 text-[#25D366]" />
+          </span>
         </a>
         {model.id === 'modena' && <PlanTour />}
       </div>

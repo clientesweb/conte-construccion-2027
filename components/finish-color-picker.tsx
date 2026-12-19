@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { COLORS } from '@/lib/models'
 import { cn } from '@/lib/utils'
 
-const INITIAL_COLOR_COUNT = 6
+const INITIAL_COLOR_COUNT = 5
 
 export function FinishColorPicker({
   colorId,
@@ -23,13 +23,12 @@ export function FinishColorPicker({
   const [showAll, setShowAll] = useState(false)
   const optionsId = useId()
   const selectedColor = COLORS.find((color) => color.id === colorId)
+  const initialColors = COLORS.slice(0, INITIAL_COLOR_COUNT)
   const visibleColors = showAll
     ? COLORS
-    : COLORS.slice(0, INITIAL_COLOR_COUNT).concat(
-        selectedColor && !COLORS.slice(0, INITIAL_COLOR_COUNT).some((color) => color.id === colorId)
-          ? [selectedColor]
-          : [],
-      )
+    : selectedColor && !initialColors.some((color) => color.id === colorId)
+      ? [...initialColors.slice(0, INITIAL_COLOR_COUNT - 1), selectedColor]
+      : initialColors
 
   return (
     <div>
@@ -38,7 +37,7 @@ export function FinishColorPicker({
         role="radiogroup"
         aria-label={labelledBy ? undefined : 'Elegir terminación exterior'}
         aria-labelledby={labelledBy}
-        className="flex flex-wrap gap-2.5"
+        className="flex w-full min-w-0 flex-wrap gap-2.5"
       >
         {visibleColors.map((color) => (
           <button

@@ -32,11 +32,13 @@ export function ScrollMotion() {
       const detail = (event as CustomEvent<ScrollToDetail>).detail
       if (!detail?.target?.isConnected) return
       const { target, hash } = detail
-      gsap.to(window, {
-        scrollTo: { y: target, offsetY: 0, autoKill: true },
-        duration: prefersReducedMotion() ? 0 : MOTION.duration.scroll,
-        ease: MOTION.easing.scroll,
-        overwrite: true,
+      const headerOffset = document.querySelector<HTMLElement>('header')?.offsetHeight ?? 0
+      const targetOffset = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+      const targetY =
+        window.scrollY + target.getBoundingClientRect().top - Math.max(headerOffset, targetOffset)
+      window.scrollTo({
+        top: targetY,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       })
       history.replaceState(null, '', hash)
     }

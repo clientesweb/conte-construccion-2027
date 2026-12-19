@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { DEFAULT_MODEL_ID, getModelById } from '@/lib/models'
 
 /* ---------------------------------------------------------------------------
    Recorrido virtual por el plano
@@ -38,8 +39,8 @@ export type TourData = {
 }
 
 export const DEFAULT_TOUR: TourData = {
-  facadeSrc: '/images/models/modena-1.jpg',
-  planSrc: '/images/models/modena-plan.jpg',
+  facadeSrc: getModelById(DEFAULT_MODEL_ID).image,
+  planSrc: getModelById(DEFAULT_MODEL_ID).plans[0].src,
   planSize: [1248, 832],
   nodes: {
     entrada: [470, 722],

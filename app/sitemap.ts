@@ -10,6 +10,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 1,
     },
+    {
+      url: `${SITE.url}/metodo-constructivo`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
     ...MODELS.map((model) => ({
       url: `${SITE.url}/modelos/${model.id}`,
       lastModified: new Date(),

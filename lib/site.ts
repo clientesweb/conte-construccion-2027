@@ -3,6 +3,12 @@ import type { FinishColor, HouseModel } from './models'
 export const SITE = {
   name: 'CONTE Construcción',
   url: 'https://www.conteconstruccion.com.ar',
+  phone: '+543516669950',
+  phoneDisplay: '(0351) 6669950',
+  email: 'info@conteconstruccion.com.ar',
+  address: 'Av. Monseñor P. Cabrera 3068 (B° Alto San Martín) Córdoba – Argentina',
+  instagram: 'https://instagram.com/conteconstruccion',
+  instagramDisplay: '@conteconstruccion',
   whatsapp: '5493516669950',
   whatsappDisplay: '+54 9 3516 66-9950',
   year: 2026,
@@ -11,9 +17,9 @@ export const SITE = {
 export const NAV = [
   { href: '#modelos', label: 'Modelos' },
   { href: '#incluye', label: '¿Qué incluye?' },
-  { href: '#nuestro-sistema', label: 'Nuestro sistema' },
-  { href: '#entrega', label: 'Entrega' },
+  { href: '/metodo-constructivo', label: 'Método constructivo' },
   { href: '#nosotros', label: 'Nosotros' },
+  { href: '/contacto', label: 'Contacto' },
 ] as const
 
 export function whatsappUrl(message: string) {

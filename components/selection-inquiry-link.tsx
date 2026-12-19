@@ -21,7 +21,7 @@ export function SelectionInquiryLink({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'eyebrow group inline-flex min-h-14 shrink-0 items-center justify-between gap-6 bg-primary px-6 py-5 text-primary-foreground transition-colors hover:bg-steel-foreground active:scale-[0.98]',
+        'eyebrow group inline-flex min-h-14 shrink-0 items-center justify-between gap-6 rounded-lg bg-primary px-6 py-5 text-primary-foreground transition-colors hover:bg-steel-foreground active:scale-[0.98]',
         className,
       )}
     >
