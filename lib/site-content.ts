@@ -13,6 +13,7 @@ export type HouseModel = {
   currency?: 'ARS' | 'USD'
   image: string
   finishImages?: Record<string, string>
+  availableColorIds?: readonly string[]
   gallery: ModelImage[]
   plans: ModelImage[]
   features: string[]
@@ -24,6 +25,44 @@ export type ModelImage = {
 }
 
 export const DEFAULT_MODEL_ID = 'modena'
+
+const SUPPORTED_FINISH_COLOR_IDS = [
+  'paris-piedra',
+  'quiger',
+  'arena-india',
+  'botas',
+  'greige',
+  'hojas-otonales',
+  'kalua',
+  'mosquetero',
+  'mostaza-oscura',
+  'negro',
+  'oso-polar',
+] as const
+
+const MODENA_2_FINISH_COLOR_IDS = [
+  'paris-piedra',
+  'greige',
+  'negro',
+  'botas',
+  'kalua',
+  'oso-polar',
+  'mosquetero',
+  'quiger',
+  'hojas-otonales',
+  'mostaza-oscura',
+] as const
+
+const getModelFinishImages = (
+  modelId: string,
+  colorIds: readonly string[] = SUPPORTED_FINISH_COLOR_IDS,
+): Record<string, string> =>
+  Object.fromEntries(
+    colorIds.map((colorId) => [
+      colorId,
+      `/images/model-finishes/${modelId}-${colorId}.webp`,
+    ]),
+  )
 
 export const MODELS: HouseModel[] = [
   {
@@ -39,17 +78,8 @@ export const MODELS: HouseModel[] = [
     price: 10672200,
     currency: 'ARS',
     image: '/images/models/modena-1.jpg',
-    finishImages: {
-      'hojas-otonales': '/images/model-finishes/modena-hojas-otonales.png',
-      quiger: '/images/model-finishes/modena-quiger.png',
-      espaguetti: '/images/model-finishes/modena-espaguetti.png',
-      rastrojo: '/images/model-finishes/modena-rastrojo.png',
-      'oso-polar': '/images/model-finishes/modena-oso-polar.png',
-      'humo-blanco': '/images/model-finishes/modena-humo-blanco.png',
-      negro: '/images/model-finishes/modena-negro.png',
-      'mostaza-oscura': '/images/model-finishes/modena-mostaza-oscura.png',
-      kalua: '/images/model-finishes/modena-kalua.png',
-    },
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena'),
     gallery: [],
     plans: [
       {
@@ -69,9 +99,11 @@ export const MODELS: HouseModel[] = [
     bedrooms: 2,
     bathrooms: 1,
     deliveryDays: 30,
-    price: 16372125,
+    price: 19990000,
     currency: 'ARS',
     image: '/images/models/modena-2d.jpg',
+    availableColorIds: MODENA_2_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-2d', MODENA_2_FINISH_COLOR_IDS),
     gallery: [],
     plans: [
       {
@@ -84,16 +116,18 @@ export const MODELS: HouseModel[] = [
   {
     id: 'modena-3',
     name: 'Modena 3',
-    tagline: 'Amplitud para compartir · 64 m².',
+    tagline: 'Amplitud para compartir · 63 m².',
     marketingDescription:
-      'Una alternativa cómoda para quienes buscan más espacio sin resignar practicidad. Sus 64 m² y dos dormitorios ofrecen una base versátil para acompañar nuevas etapas y rutinas.',
-    area: 64,
+      'Una alternativa cómoda para quienes buscan más espacio sin resignar practicidad. Sus 63 m² y dos dormitorios ofrecen una base versátil para acompañar nuevas etapas y rutinas.',
+    area: 63,
     bedrooms: 2,
     bathrooms: 1,
     deliveryDays: 30,
-    price: 17380440,
+    price: 21950000,
     currency: 'ARS',
     image: '/images/models/modena-3.jpg',
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-3'),
     gallery: [],
     plans: [
       {
@@ -101,21 +135,23 @@ export const MODELS: HouseModel[] = [
         alt: 'Plano de distribución de la vivienda Modena 3',
       },
     ],
-    features: ['64 m² de superficie', '2 dormitorios'],
+    features: ['63 m² de superficie', '2 dormitorios'],
   },
   {
     id: 'modena-4',
     name: 'Modena 4',
-    tagline: 'Equilibrio entre amplitud y practicidad.',
+    tagline: 'Equilibrio entre amplitud y practicidad · 70 m².',
     marketingDescription:
-      'Con 71 m² y dos dormitorios, Modena 4 suma espacio para organizar la vida diaria con comodidad. Una distribución funcional, diseño moderno y opciones para personalizar su terminación exterior.',
-    area: 71,
+      'Con 70 m² y dos dormitorios, Modena 4 suma espacio para organizar la vida diaria con comodidad. Una distribución funcional, diseño moderno y opciones para personalizar su terminación exterior.',
+    area: 70,
     bedrooms: 2,
     bathrooms: 1,
     deliveryDays: 35,
-    price: 19367618,
+    price: 24450000,
     currency: 'ARS',
     image: '/images/models/modena-4.jpg',
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-4'),
     gallery: [],
     plans: [
       {
@@ -123,21 +159,23 @@ export const MODELS: HouseModel[] = [
         alt: 'Plano de distribución de la vivienda Modena 4',
       },
     ],
-    features: ['71 m² de superficie', '2 dormitorios'],
+    features: ['70 m² de superficie', '2 dormitorios'],
   },
   {
     id: 'modena-5',
     name: 'Modena 5',
-    tagline: 'Tres dormitorios · Espacio para tu familia.',
+    tagline: 'Tres dormitorios · Espacio para tu familia · 88 m².',
     marketingDescription:
-      'Sus 85 m² y tres dormitorios crean un hogar con lugar para cada integrante. Una propuesta práctica para compartir, descansar y disfrutar de una vivienda diseñada alrededor de tu día a día.',
-    area: 85,
+      'Sus 88 m² y tres dormitorios crean un hogar con lugar para cada integrante. Una propuesta práctica para compartir, descansar y disfrutar de una vivienda diseñada alrededor de tu día a día.',
+    area: 88,
     bedrooms: 3,
     bathrooms: 1,
     deliveryDays: 40,
-    price: 23030123,
+    price: 27850000,
     currency: 'ARS',
     image: '/images/models/modena-5.jpg',
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-5'),
     gallery: [],
     plans: [
       {
@@ -145,7 +183,7 @@ export const MODELS: HouseModel[] = [
         alt: 'Plano de distribución de la vivienda Modena 5',
       },
     ],
-    features: ['85 m² de superficie', '3 dormitorios'],
+    features: ['88 m² de superficie', '3 dormitorios'],
   },
   {
     id: 'modena-6',
@@ -157,9 +195,11 @@ export const MODELS: HouseModel[] = [
     bedrooms: 3,
     bathrooms: 1,
     deliveryDays: 45,
-    price: 27286875,
+    price: 32150000,
     currency: 'ARS',
     image: '/images/models/modena-6.jpg',
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-6'),
     gallery: [],
     plans: [
       {
@@ -179,9 +219,11 @@ export const MODELS: HouseModel[] = [
     bedrooms: 3,
     bathrooms: 2,
     deliveryDays: 50,
-    price: 30015563,
+    price: 35050000,
     currency: 'ARS',
     image: '/images/models/modena-7.jpg',
+    availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
+    finishImages: getModelFinishImages('modena-7'),
     gallery: [],
     plans: [
       {
@@ -263,6 +305,16 @@ export const COLORS: FinishColor[] = [
   { id: 'paris-piedra', name: 'Paris piedra', hex: '#C0C1BC' },
   { id: 'arena-india', name: 'Arena india', hex: '#D4D4CC' },
 ]
+
+export function getColorsForModel(model: Pick<HouseModel, 'availableColorIds'>) {
+  if (!model.availableColorIds) return COLORS
+
+  return model.availableColorIds.map((id) => {
+    const color = COLORS.find((item) => item.id === id)
+    if (!color) throw new Error(`Unknown finish color "${id}" in model configuration.`)
+    return color
+  })
+}
 
 export function formatUSD(value: number) {
   return `USD ${value.toLocaleString('es-AR')}`

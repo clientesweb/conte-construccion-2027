@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useId, useState } from 'react'
-import { COLORS } from '@/lib/models'
+import { COLORS, getColorsForModel, type HouseModel } from '@/lib/models'
 import { cn } from '@/lib/utils'
 
 const INITIAL_COLOR_COUNT = 5
@@ -13,19 +13,22 @@ export function FinishColorPicker({
   size = 'small',
   tone = 'default',
   labelledBy,
+  model,
 }: {
   colorId: string
   onSelect: (id: string) => void
   size?: 'small' | 'large'
   tone?: 'default' | 'steel'
   labelledBy?: string
+  model?: Pick<HouseModel, 'availableColorIds'>
 }) {
   const [showAll, setShowAll] = useState(false)
   const optionsId = useId()
-  const selectedColor = COLORS.find((color) => color.id === colorId)
-  const initialColors = COLORS.slice(0, INITIAL_COLOR_COUNT)
+  const colors = model ? getColorsForModel(model) : COLORS
+  const selectedColor = colors.find((color) => color.id === colorId)
+  const initialColors = colors.slice(0, INITIAL_COLOR_COUNT)
   const visibleColors = showAll
-    ? COLORS
+    ? colors
     : selectedColor && !initialColors.some((color) => color.id === colorId)
       ? [...initialColors.slice(0, INITIAL_COLOR_COUNT - 1), selectedColor]
       : initialColors

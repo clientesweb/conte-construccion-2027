@@ -7,6 +7,7 @@ export {
   MODELS,
   formatPrice,
   formatUSD,
+  getColorsForModel,
   getModelById,
   getModelImageForFinish,
 } from './site-content'

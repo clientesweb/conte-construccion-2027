@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bath, BedDouble, Check, Maximize2 } from 'lucide-react'
+import { ArrowUpRight, Bath, BedDouble, Maximize2 } from 'lucide-react'
 import { HOME_CONTENT, MODELS, formatPrice, getModelImageForFinish } from '@/lib/models'
 import { Heading } from './heading'
 import { gsap, MOTION, prefersReducedMotion, useGSAP } from '@/lib/gsap'
@@ -180,7 +180,11 @@ export function ModelsSection() {
                     Terminación exterior · {color.name}
                   </dt>
                   <dd>
-                    <FinishColorPicker colorId={color.id} onSelect={setColorId} />
+                    <FinishColorPicker
+                      colorId={color.id}
+                      onSelect={setColorId}
+                      model={model}
+                    />
                   </dd>
                 </div>
               </dl>
@@ -202,63 +206,57 @@ export function ModelsSection() {
             </div>
 
             <div
-              className="order-3 mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-24 lg:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] lg:gap-5"
+              className="order-3 mt-10 lg:order-none lg:col-span-12 lg:row-start-2 lg:mt-24"
               role="group"
-              aria-label="Elegir modelo"
+              aria-label="Elegir otro modelo"
             >
-              <p className="eyebrow col-span-full text-muted-foreground">
-                <span className="lg:hidden">Otros modelos</span>
-                <span className="hidden lg:inline">Todos los modelos</span>
-              </p>
-              {MODELS.map((item, index) => {
-                const selected = item.id === model.id
-                return (
+              <p className="eyebrow mb-4 text-muted-foreground sm:mb-5">Otros modelos</p>
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                {MODELS.filter((item) => item.id !== model.id).map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => selectModel(item.id)}
-                    aria-pressed={selected}
-                    aria-label={`Mostrar ${item.name}, ${item.area} metros cuadrados`}
-                    className={cn(
-                      'card-pop group relative flex min-w-0 flex-col rounded-pop bg-card p-2.5 text-left shadow-lg shadow-black/10 transition-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary',
-                      selected
-                        ? 'hidden rotate-0 ring-4 ring-primary lg:flex'
-                        : index % 2 === 0
-                          ? '-rotate-1 sm:-rotate-2'
-                          : 'rotate-1 sm:rotate-2',
-                    )}
+                    aria-label={`Mostrar ${item.name}, ${item.area} metros cuadrados, ${item.bedrooms} dormitorios, desde ${formatPrice(item.price, item.currency)}`}
+                    className="group min-w-0 rounded-[1.4rem] bg-card p-2.5 text-left shadow-lg shadow-black/10 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:rounded-[1.75rem] sm:p-3.5"
                   >
-                    <span className="relative block aspect-[4/3] w-full overflow-hidden rounded-[1.25rem] bg-steel">
+                    <span className="relative block aspect-[1.48] w-full overflow-hidden rounded-[1.1rem] bg-steel sm:rounded-[1.35rem]">
                       <Image
                         src={item.image}
-                        alt=""
+                        alt={`Vivienda modelo ${item.name}`}
                         fill
-                        sizes="(min-width: 768px) 12vw, 25vw"
-                        quality={60}
+                        sizes="(min-width: 1280px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 48vw"
+                        quality={70}
                         loading="lazy"
-                        className="object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     </span>
-                    <span className="mt-3 flex min-w-0 flex-col gap-1.5 px-1 pb-1">
-                      <span className="truncate text-sm font-bold uppercase tracking-wide">
-                        {item.name}
-                      </span>
-                      <span
-                        className={cn(
-                          'eyebrow inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] transition-colors',
-                          selected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-sun text-foreground group-hover:bg-primary group-hover:text-primary-foreground',
-                        )}
-                      >
-                        {selected && <Check className="size-3" strokeWidth={3} aria-hidden />}
-                        {item.area} m²
+                    <span
+                      className="mt-2.5 block min-w-0 px-0.5 sm:mt-3"
+                      style={{ containerType: 'inline-size' }}
+                    >
+                      <span className="display block min-w-0 text-[clamp(0.7rem,6.5cqi,1.5rem)] leading-tight">
+                        <span>{item.name}</span>
+                        <span aria-hidden className="mx-1 text-primary">|</span>
+                        <span className="whitespace-nowrap">{item.area} m²</span>
                       </span>
                     </span>
+                    <span className="mt-2.5 flex min-h-9 items-center justify-center gap-2 rounded-full bg-muted px-2 text-[clamp(0.62rem,2.8vw,1rem)] font-semibold leading-tight sm:mt-3 sm:min-h-11 sm:gap-2.5 sm:px-3">
+                      <BedDouble
+                        aria-hidden
+                        className="size-4 shrink-0 text-primary sm:size-5"
+                        strokeWidth={2.5}
+                      />
+                      <span>
+                        {item.bedrooms} dormitorio{item.bedrooms === 1 ? '' : 's'}
+                      </span>
+                    </span>
+                    <span className="display mt-2.5 flex min-h-10 items-center justify-center rounded-xl bg-primary px-2 text-center text-[clamp(0.82rem,3.7vw,1.55rem)] leading-none text-primary-foreground sm:mt-3 sm:min-h-14 sm:rounded-[1.1rem] sm:px-3">
+                      {formatPrice(item.price, item.currency)}
+                    </span>
                   </button>
-                )
-              })}
-
+                ))}
+              </div>
             </div>
           </div>
         </div>

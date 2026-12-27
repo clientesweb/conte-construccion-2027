@@ -34,6 +34,7 @@ export function ModelOptions({ model }: { model: HouseModel }) {
             size="large"
             tone="steel"
             labelledBy="model-colors-label"
+            model={model}
           />
         </div>
       </div>
