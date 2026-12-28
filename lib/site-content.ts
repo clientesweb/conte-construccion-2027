@@ -75,7 +75,7 @@ export const MODELS: HouseModel[] = [
     bedrooms: 1,
     bathrooms: 1,
     deliveryDays: 25,
-    price: 10672200,
+    price: 13450000,
     currency: 'ARS',
     image: '/images/models/modena-1.jpg',
     availableColorIds: SUPPORTED_FINISH_COLOR_IDS,
